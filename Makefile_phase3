@@ -1,0 +1,42 @@
+## Makefile_phase3; Build the Phase 3 tokamak MHD driver
+## Prerequisites: all sources + MHD sources must be in the same directory.
+## Usage:
+##   make -f Makefile_phase3           -> build tokamak_main
+##   make -f Makefile_phase3 test      -> build + smoke-test (solovev_circular, N=32)
+##   make -f Makefile_phase3 clean
+
+CXX      = g++
+CXXFLAGS = -O3 -std=c++17 -Wall -Wextra
+
+# Phase 2 GS sources
+GS_SRC = gs_solver.cpp gs_solovev.cpp gs_init.cpp gs_diagnostics.cpp gs_io.cpp
+
+# Phase 1 MHD sources
+MHD_SRC = mhd3d_physics.cpp mhd3d_solver.cpp mhd3d_hlld.cpp mhd3d_init.cpp mhd3d_io.cpp
+
+# Phase 3 new sources
+P3_SRC  = gs_to_mhd.cpp gs_perturb.cpp
+
+all: tokamak_main
+
+tokamak_main: tokamak_main.cpp $(P3_SRC) $(GS_SRC) $(MHD_SRC)
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+# Smoke test: linear growth regime (eps=0.001 keeps perturbation small,
+# t_end=0.1 captures early mode evolution before nonlinear saturation)
+test: all
+	./tokamak_main solovev_circular 1 1 0.001 32 0.1
+
+# ITER run: q_axis~1 (marginally stable), eps=0.001, N=64, t=2.0 Alfven times
+# Estimated time: 8 min
+iter: all
+	./tokamak_main ITER 1 1 0.001 64 2.0
+
+# ST40 run: high-beta spherical tokamak, eps=0.001, N=64, t=1.0
+# Estimated time: 5 min
+st40: all
+	./tokamak_main ST40 1 1 0.001 64 1.0
+
+clean:
+	rm -f tokamak_main tokamak_main.exe
+	rm -f *_m*n*_*.dat

@@ -1,0 +1,77 @@
+## Makefile for the 3-D ideal MHD solver (MUSCL-Hancock / HLLD / CT)
+## Targets:
+##   make              build ./mhd3d and ./convergence3d
+##   make clean        remove objects and executables
+##   make ot           build + run Orszag-Tang 3D
+##   make blast        build + run MHD blast wave (outflow BC)
+##   make alfven       build + run Alfvén wave convergence test
+##   make rotor3d      build + run MHD rotor test
+##   make field_loop   build + run field-loop advection
+##   make kh           build + run Kelvin-Helmholtz
+##   make brio_wu      build + run Brio-Wu shock tube
+##   make all_tests    run all tests in sequence
+##   make convergence  build + run convergence study (N=16,32,64,128)
+
+CXX      = g++
+CXXFLAGS = -O3 -std=c++17 -Wall -Wextra -march=native
+
+TARGET    = mhd3d
+CONV_BIN  = convergence3d
+
+# Core MHD sources (mhd3d_hlld.cpp added for HLLD solver)
+SRCS = main3d.cpp \
+       mhd3d_physics.cpp \
+       mhd3d_solver.cpp \
+       mhd3d_hlld.cpp \
+       mhd3d_init.cpp \
+       mhd3d_io.cpp
+
+CONV_SRCS = convergence3d.cpp \
+            mhd3d_physics.cpp \
+            mhd3d_solver.cpp \
+            mhd3d_hlld.cpp \
+            mhd3d_init.cpp \
+            mhd3d_io.cpp
+
+OBJS      = $(SRCS:.cpp=.o)
+CONV_OBJS = $(CONV_SRCS:.cpp=.conv.o)
+
+all: $(TARGET) $(CONV_BIN)
+
+$(TARGET): $(OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+$(CONV_BIN): $(CONV_OBJS)
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+%.o: %.cpp mhd3d.hpp
+	$(CXX) $(CXXFLAGS) -c -o $@ $<
+
+%.conv.o: %.cpp mhd3d.hpp
+	$(CXX) $(CXXFLAGS) -c -o $@ $<
+
+# Individual test targets
+ot:         $(TARGET); ./$(TARGET) ot
+blast:      $(TARGET); ./$(TARGET) blast
+alfven:     $(TARGET); ./$(TARGET) alfven
+rotor3d:    $(TARGET); ./$(TARGET) rotor3d
+field_loop: $(TARGET); ./$(TARGET) field_loop
+kh:         $(TARGET); ./$(TARGET) kh
+brio_wu:    $(TARGET); ./$(TARGET) brio_wu
+
+all_tests: $(TARGET)
+	./$(TARGET) ot
+	./$(TARGET) blast
+	./$(TARGET) alfven
+	./$(TARGET) brio_wu
+	./$(TARGET) field_loop
+	./$(TARGET) kh
+	./$(TARGET) rotor3d
+
+convergence: $(CONV_BIN)
+	for N in 16 32 64 128; do ./$(CONV_BIN) $$N; done
+
+clean:
+	rm -f $(OBJS) $(CONV_OBJS) $(TARGET) $(CONV_BIN)
+
+.PHONY: all clean ot blast alfven rotor3d field_loop kh brio_wu all_tests convergence

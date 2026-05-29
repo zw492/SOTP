@@ -1,0 +1,27 @@
+## Makefile_gs; Build targets for the Grad-Shafranov equilibrium solver
+## Usage:
+##   make -f Makefile_gs          -> build gs_main and gs_convergence
+##   make -f Makefile_gs test     -> build + run all + validate
+##   make -f Makefile_gs clean
+
+CXX      = g++
+CXXFLAGS = -O3 -std=c++17 -Wall -Wextra
+
+COMMON = gs_solver.cpp gs_solovev.cpp gs_init.cpp gs_diagnostics.cpp gs_io.cpp
+
+all: gs_main gs_convergence
+
+gs_main: gs_main.cpp $(COMMON)
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+gs_convergence: gs_convergence.cpp $(COMMON)
+	$(CXX) $(CXXFLAGS) -o $@ $^
+
+test: all
+	./gs_convergence 32 128
+	./gs_main all
+	python3 validate_gs.py --skip-run
+
+clean:
+	rm -f gs_main gs_convergence gs_main.exe gs_convergence.exe
+	rm -f *.dat *.vtk *.png

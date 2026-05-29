@@ -1,0 +1,35 @@
+## Dakota input file: tokamak parameter optimisation
+## Maximise J = beta - 2*(1 - exp(-8*max(0,1-q)))
+## Dakota minimises -J
+
+environment
+  tabular_data
+    tabular_data_file = 'tokamak_opt.dat'
+
+method
+  coliny_direct
+    solution_accuracy = -1.0
+    max_function_evaluations = 200
+
+model
+  single
+
+variables
+  continuous_design = 3
+    initial_point    1.0    1.0    1.0
+    lower_bounds     0.6    0.5    0.0
+    upper_bounds     1.4    1.5    2.0
+    descriptors      'F0_scale'  'p0_scale'  'dF_scale'
+
+interface
+  fork
+    analysis_drivers = 'python3 /home/zbw04/dakota_tokamak/driver.py'
+    parameters_file = 'params.in'
+    results_file    = 'results.out'
+    file_tag
+    file_save
+
+responses
+  objective_functions = 1
+  no_gradients
+  no_hessians
